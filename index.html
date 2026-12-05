@@ -53,7 +53,7 @@ button:disabled{opacity:.4;cursor:default}
 <li><b>Laptop:</b> WASD to walk, mouse to look, Shift to run, Space to hop, F to use, M for the map.</li>
 <li><b>Phone:</b> left thumb to walk, drag on the right to look, orange button to use or climb, Map to jump anywhere.</li>
 <li><b>Rover:</b> R or the Respawn button puts it back on its wheels at the ramp.</li>
-<li>White dots mark everything you can use. Aim the centre dot at one; it turns orange when you can use it. Our team photos hang around the living quarters and Lab; aim at one and press F to see it full size.</li>
+<li>White dots mark everything you can use. Aim the centre dot at one; it turns orange when you can use it. Our team photos hang around the living quarters and Lab, with the group shots right where you start; aim at one and press F to see it full size.</li>
 </ul>
 <div class="bar"><i id="pbar"></i></div>
 <div id="prog">Loading the habitat…</div>
@@ -274,26 +274,26 @@ load().catch(e=>{$('prog').textContent='Could not load the model: '+e.message});
 
 // ---------- team photos in Blender-modelled frames ----------
 const PHOTOS=[
- ['p01.jpg','Solar cell test','Testing a small solar cell on the breadboard. The meter reads 4.79 V.'],
- ['p02.jpg','Probing the solar cell','Checking the cell output with the multimeter probes.'],
+ ['p15.jpg','Finished truss','The team with the assembled truss.'],
+ ['p09.jpg','Pressure test day','The team with the printed dome clamped onto the test bucket.'],
  ['p03.jpg','CO₂ scrubber chambers','Two sealed test chambers with Aranet4 sensors: 1503 ppm vs 926 ppm CO₂.'],
  ['p04.jpg','Fresh print','Showing off a 3D-printed part in the hallway.'],
  ['p05.jpg','Gas flow rig','Flow meters, tubing and a pH 2.5 solution for the CO₂ experiment.'],
  ['p06.jpg','CO₂ experiment on the bench','Both chambers running side by side.'],
  ['p07.jpg','Habitat CAD model','Our dome in CAD: four ports and the tunnel entrance.'],
+ ['p01.jpg','Solar cell test','Testing a small solar cell on the breadboard. The meter reads 4.79 V.'],
+ ['p02.jpg','Probing the solar cell','Checking the cell output with the multimeter probes.'],
  ['p08.jpg','Printed tunnel entrance','Close-up of the 3D-printed dome and its arched entrance.'],
- ['p09.jpg','Pressure test day','The team with the printed dome clamped onto the test bucket.'],
  ['p10.jpg','Bolting it down','The printed Ganymede dome before the pressure test.'],
  ['p11.jpg','Truss load test','Hanging sand in a bucket from the truss on the test stand.'],
  ['p12.jpg','Building the truss','Many hands holding the truss together during assembly.'],
  ['p13.jpg','Tightening a joint','Bolting the load hook onto a truss joint.'],
  ['p14.jpg','Truss under load','The truss on the stand, bucket ready to fill.'],
- ['p15.jpg','Finished truss','The team with the assembled truss.'],
  ['p16.jpg','Truss from above','The truss laid out flat before testing.'],
  ['p17.jpg','Laying out the members','Fitting the truss members together on the table.'],
  ['p18.jpg','Team selfie','The whole team with the truss in the structures lab.'],
 ];
-const frames=[];
+const frames=[];const HANG=16;   // how many photos go on the walls
 async function hangPhotos(L){
  let fg;
  try{const t=(await (await fetch('photo_frames_glb.txt')).text()).trim();const bin=atob(t),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
@@ -304,7 +304,7 @@ async function hangPhotos(L){
  // candidate walls: rays from open floor space, checked for a flat clear patch
  const decks=[
   {name:'Hub lower',n:6,h:-1.12,origins:[[0,0]],ang:true},
-  {name:'Hub crew',n:6,h:1.66,origins:[[0,0.85,'x'],[0,1.5,'x'],[0,2.15,'x'],[0,2.8,'x'],[0,-0.85,'x'],[0,-1.5,'x'],[0,-2.15,'x'],[0,-2.8,'x'],[0.85,0,'y'],[1.5,0,'y'],[2.15,0,'y'],[2.8,0,'y'],[-0.85,0,'y'],[-1.5,0,'y'],[-2.15,0,'y'],[-2.8,0,'y'],[0,0]],ang2:true},
+  {name:'Hub crew',n:3,gap:1.1,spin:[Math.PI,Math.PI/2,-Math.PI/2],noFill:true,h:1.66,origins:[[0,0.85,'x'],[0,1.5,'x'],[0,2.15,'x'],[0,2.8,'x'],[0,-0.85,'x'],[0,-1.5,'x'],[0,-2.15,'x'],[0,-2.8,'x'],[0.85,0,'y'],[1.5,0,'y'],[2.15,0,'y'],[2.8,0,'y'],[-0.85,0,'y'],[-1.5,0,'y'],[-2.15,0,'y'],[-2.8,0,'y'],[0,0]],ang2:true},
   {name:'Lab lower',n:3,h:-1.12,origins:[[11.5,0],[10.5,-0.8],[12.5,0.8]],ang:true},
   {name:'Lab upper',n:3,h:1.7,origins:[[11.5,0],[10.5,-1],[12.5,-1],[11.5,1]],ang:true},
  ];
@@ -332,9 +332,12 @@ async function hangPhotos(L){
     const bp=BL(h.point),bs=BL(stand);const inBox=(q,x0,x1,y0,y1)=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1;
     if([bp,bs].some(q=>inBox(q,-3.5,-2.0,-2.05,-0.5)||inBox(q,-2.8,-1.25,-3.05,-1.5)))continue;   // not inside the shower or toilet stall
     cands.push({p:h.point.clone(),n:n.clone(),deck:d.name,lift})}}
-  d.cands=cands;let taken=0;for(const c of cands){if(taken>=d.n)break;if(slots.some(s=>s.p.distanceTo(c.p)<1.25))continue;slots.push(c);taken++}
+  d.cands=cands;let taken=0;for(const c of cands){if(taken>=d.n)break;if(slots.some(s=>s.p.distanceTo(c.p)<(d.gap||1.25)))continue;slots.push(c);taken++}
+  // the four sleeping quarters are copies turned around the hub: copy a good spot onto the other quarters' walls
+  if(d.spin){const mine=slots.slice(slots.length-taken);for(const a of d.spin)for(const c of mine){if(taken>=d.n)break;
+    const q={p:c.p.clone().applyAxisAngle(UP,a),n:c.n.clone().applyAxisAngle(UP,a),deck:d.name,lift:c.lift};if(slots.some(s=>s.p.distanceTo(q.p)<1.25))continue;slots.push(q);taken++}}
   d.got=taken}
- for(const d of decks)for(const c of d.cands){if(slots.length>=PHOTOS.length)break;if(slots.some(s=>s.p.distanceTo(c.p)<1.25))continue;slots.push(c)}
+ for(const d of decks)if(!d.noFill)for(const c of d.cands){if(slots.length>=HANG)break;if(slots.some(s=>s.p.distanceTo(c.p)<1.25))continue;slots.push(c)}
  const tl=new THREE.TextureLoader();
  PHOTOS.forEach((ph,i)=>{const sl=slots[i];if(!sl)return;
   const tex=tl.load(ph[0]);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;tex.anisotropy=4;
@@ -554,6 +557,7 @@ const lift={on:false,t:0,plat:null,base:0,top:0};
 const ship={obj:null,parts:[],v:new THREE.Vector3(),yaw:0,vy:0,puffs:[],flame:null};
 function setupShip(root){const parts=[];root.traverse(o=>{if(o.isMesh&&/Starship_Only/.test(o.name+' '+(o.parent?o.parent.name:'')))parts.push(o)});if(!parts.length)return;
  const piv=new THREE.Group();piv.position.copy(B(-700,0,3.1));scene.add(piv);piv.updateMatrixWorld(true);for(const p of parts)piv.attach(p);ship.obj=piv;ship.parts=parts;
+ {const bb=new THREE.Box3();for(const p of parts)if(!/Elevator/.test(p.name+' '+(p.parent?p.parent.name:'')))bb.expandByObject(p);ship.y0=bb.min.y-piv.position.y;ship.top=bb.max.y-piv.position.y}
  lift.plat=parts.find(p=>/Elevator_Platform/.test(p.name+' '+(p.parent?p.parent.name:'')));if(lift.plat)lift.base=lift.plat.position.y;
  const pm=new THREE.SpriteMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
  // RCS jets: 4 near the nose, 4 near the tail (local: x side, y height, z side)
@@ -566,25 +570,61 @@ function stepLift(dt){if(!lift.on)return;lift.t+=dt;const T=8,k=Math.min(1,lift.
  lift.plat.position.y=lift.base+30*e;lift.plat.updateMatrixWorld(true);const {c,top}=platTop();P.pos.set(c.x,top,c.z);
  if(k>=1&&!lift.done){lift.done=true;boardShip(()=>{lift.on=false;lift.done=false;P.busy=false;lift.plat.position.y=lift.base})}}
 for(const [id,k] of [['shipUp','Space'],['shipDn','ShiftLeft']]){const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();K[k]=true},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();K[k]=false});b.addEventListener('mousedown',e=>{e.stopPropagation();K[k]=true});b.addEventListener('mouseup',()=>K[k]=false)}
-function boardShip(after){if(!ship.obj)return;fadeDo('Entering the Starship…',1400,()=>{if(after)after();P.ship=true;$('visor').classList.remove('on');if(touch){$('shipBtns').style.display='flex';$('run').style.display='none'}ship.v.set(0,0,0);ship.yaw=ship.obj.rotation.y;shipColl(false);$('thud').style.display='block'})}
+function boardShip(after){if(!ship.obj)return;fadeDo('Entering the Starship…',1400,()=>{if(after)after();P.ship=true;$('visor').classList.remove('on');if(touch){$('shipBtns').style.display='flex';$('run').style.display='none'}ship.v.set(0,0,0);ship.yaw=ship.obj.rotation.y;ship.air=false;shipColl(false);$('thud').style.display='block'})}
 function leaveShip(){P.ship=false;$('shipBtns').style.display='none';K.Space=K.ShiftLeft=false;if(touch)$('run').style.display='block';$('thud').style.display='none';for(const p of ship.puffs)p.material.opacity=0;ship.flame.visible=false;
- const o=ship.obj.position;const v=new THREE.Vector3(o.x+12,o.y,o.z);const gy=floorAt(v,400,900,ground);v.y=gy??o.y;P.pos.copy(v);P.vy=0;P.out=true;P.suited=true;setVisor();ship.landing=true;toast('Left the Starship')}
+ const o=ship.obj.position,foot=o.y+ship.y0;let v=null,best=1e9;
+ for(let k=0;k<8;k++){const a=k*Math.PI/4,c=new THREE.Vector3(o.x+Math.cos(a)*11,foot,o.z+Math.sin(a)*11);const gy=floorAt(c,3,60,colliders);if(gy===null)continue;const d=Math.abs(gy-foot);if(d<best){best=d;c.y=gy;v=c}}
+ if(!v){v=new THREE.Vector3(o.x+11,foot,o.z);const gy=floorAt(v,400,900,ground);v.y=gy??foot}P.pos.copy(v);P.vy=0;P.out=true;P.suited=true;setVisor();ship.landing=true;toast('Left the Starship')}
+// ship collision: rays out of the hull at several heights + floor/ceiling checks, so it can hit the tower and land on things
+const SHIP_R=5.2;
+function shipName(o){let n='';for(let q=o;q&&!n;q=q.parent)if(q.name&&!/^Object|^Mesh|^node/i.test(q.name))n=q.name;n=n.replace(/^Starship_Only.*?\)_/,'').replace(/\s*\(.*$/,'').trim().replace(/[_ ]x\d+$/,'').replace(/_/g,' ').trim();return n||'something'}
+function shipFloor(o){const foot=new THREE.Vector3(o.x,o.y+ship.y0,o.z);let gy=null;
+ for(const [dx,dz] of [[0,0],[3,0],[-3,0],[0,3],[0,-3]]){const g=floorAt(foot.clone().add(new THREE.Vector3(dx,0,dz)),2.5,1500,colliders);if(g!==null&&(gy===null||g>gy))gy=g}
+ if(gy===null)gy=floorAt(foot,400,900,ground);return gy}   // height of whatever is under the landing legs
+function shipSideHit(o,dx,dz){const len=Math.hypot(dx,dz);if(len<1e-5)return null;const dir=new THREE.Vector3(dx/len,0,dz/len);let best=null;
+ for(let h=3;h<ship.top-1;h+=7)for(const a of [0,0.55,-0.55]){const d=dir.clone().applyAxisAngle(UP,a);const hit=cast(new THREE.Vector3(o.x,o.y+ship.y0+h,o.z),d,SHIP_R+len);if(hit&&(!best||hit.distance<best.distance))best=hit}
+ return best}
+let shake=0;
 function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.ShiftRight||K.KeyC?1:0);
+ if(!ship.air&&up<=0)fz=0;   // parked on the ground: no sliding around, lift off first
  ship.yaw-=fx*dt*0.9;const fwd=new THREE.Vector3(-Math.sin(ship.yaw),0,-Math.cos(ship.yaw));
  ship.v.addScaledVector(fwd,fz*14*dt);ship.v.y+=up*10*dt;
  if(!fz&&!up)ship.v.multiplyScalar(Math.exp(-0.9*dt));else ship.v.multiplyScalar(Math.exp(-0.15*dt));
  const hs=Math.hypot(ship.v.x,ship.v.z);if(hs>134){ship.v.x*=134/hs;ship.v.z*=134/hs}ship.v.y=THREE.MathUtils.clamp(ship.v.y,-60,60);
- o.position.addScaledVector(ship.v,dt);clampWorld(o.position);o.position.y=Math.min(o.position.y,1500);
- const gy=floorAt(o.position,400,900,ground);if(gy!==null&&o.position.y<gy){o.position.y=gy;if(ship.v.y<0)ship.v.y=0}
- o.rotation.set(0,ship.yaw,0);o.rotateX(-fz*0.07);o.rotateZ(fx*0.06);
- const loc=new THREE.Vector3(ship.v.dot(new THREE.Vector3(Math.cos(ship.yaw),0,-Math.sin(ship.yaw))),0,0);
+ // sideways, in small steps, sliding along walls
+ const mx=ship.v.x*dt,mz=ship.v.z*dt,n=Math.max(1,Math.ceil(Math.hypot(mx,mz)/1.5));let hitObj=null;
+ for(let k=0;k<n;k++){const sx=mx/n,sz=mz/n;
+  if(!shipSideHit(o.position,sx,sz)){o.position.x+=sx;o.position.z+=sz;continue}
+  if(!hitObj)hitObj=shipSideHit(o.position,sx,sz);
+  let moved=false;if(sx&&!shipSideHit(o.position,sx,0)){o.position.x+=sx;moved=true}
+  if(sz&&!shipSideHit(o.position,0,sz)){o.position.z+=sz;moved=true}
+  if(!moved)break}
+ if(hitObj){const sp=hs;const nrm=new THREE.Vector3(o.position.x-hitObj.point.x,0,o.position.z-hitObj.point.z).normalize();const into=-(ship.v.x*nrm.x+ship.v.z*nrm.z);
+  if(into>0){ship.v.x+=nrm.x*into*1.25;ship.v.z+=nrm.z*into*1.25}   // cancel the push into the wall, small bounce back
+  if(!ship.bonkT||performance.now()-ship.bonkT>1500)if(into>6){ship.bonkT=performance.now();shake=Math.min(1.5,into/40);toast(into>25?`CRASH! Hit the ${shipName(hitObj.object)} at ${(into/MPH).toFixed(0)} mph`:`Bonk, bumped the ${shipName(hitObj.object)}`)}}
+ clampWorld(o.position);
+ // up and down
+ let dy=ship.v.y*dt;
+ if(dy>0){const hit=cast(new THREE.Vector3(o.position.x,o.position.y+ship.top-1,o.position.z),UP,1+dy);if(hit){dy=Math.max(0,hit.distance-1.05);if(ship.v.y>6){shake=0.6;toast(`Bonk, hit the ${shipName(hit.object)} above`)}ship.v.y=0}}
+ o.position.y=Math.min(o.position.y+dy,1500);
+ const gy=shipFloor(o.position);const foot=o.position.y+ship.y0;
+ if(gy!==null&&foot<=gy+0.02){o.position.y=gy-ship.y0;
+  if(ship.air){const vs=-ship.v.y,sp=Math.hypot(ship.v.x,ship.v.z);
+   if(vs>14||sp>14){shake=Math.min(1.5,Math.max(vs,sp)/25);toast(`Hard landing! ${(Math.max(vs,sp)/MPH).toFixed(0)} mph`)}else toast(vs<4&&sp<4?'Touchdown. Perfect landing!':'Touchdown')
+   ship.v.set(0,0,0)}
+  if(ship.v.y<0)ship.v.y=0;ship.air=false}
+ else if(gy===null||foot>gy+0.6)ship.air=true;
+ o.rotation.set(0,ship.yaw,0);if(ship.air){o.rotateX(-fz*0.07);o.rotateZ(fx*0.06)}
  for(const p of ship.puffs){const {a,h}=p.userData;let on=0;if(fx&&((h>20)===(fx>0))&&Math.abs(Math.sin(a))>0.5)on=1;if(fz&&Math.abs(Math.cos(a))>0.5&&(Math.cos(a)>0)===(fz>0)===(h>20))on=1;if(up<0&&h>20)on=1;if(!fx&&!fz&&!up&&ship.v.length()>2)on=0.5;
   p.material.opacity+=((on?0.9*on:0)-p.material.opacity)*Math.min(1,dt*12);p.scale.setScalar(1.5+Math.random()*2.5*on)}
  ship.flame.visible=up>0;ship.flame.scale.set(1,0.8+Math.random()*0.4,1);
- const back=fwd.clone().multiplyScalar(-85);cam.position.copy(o.position).add(back).add(new THREE.Vector3(0,40,0));cam.lookAt(o.position.clone().add(new THREE.Vector3(0,22,0)));
- const alt=o.position.y-(gy??o.position.y);$('thud').textContent=`Starship · ${(hs/MPH).toFixed(0)} mph · altitude ${alt.toFixed(0)} m · W/S thrust · A/D turn · Space up · Shift down · F to get out`}
-function stepShipIdle(dt){if(!ship.obj||P.ship||!ship.landing)return;const o=ship.obj;const gy=floorAt(o.position,5,900,ground);if(gy===null){ship.landing=false;shipColl(true);return}
- ship.vy=(ship.vy||0)-1.62*dt;o.position.y+=ship.vy*dt;o.rotation.set(0,ship.yaw,0);if(o.position.y<=gy){o.position.y=gy;ship.vy=0;ship.landing=false;shipColl(true)}}
+ const back=fwd.clone().multiplyScalar(-85);cam.position.copy(o.position).add(back).add(new THREE.Vector3(0,40,0));
+ if(shake>0){cam.position.x+=(Math.random()-.5)*shake*3;cam.position.y+=(Math.random()-.5)*shake*3;shake=Math.max(0,shake-dt*2)}
+ cam.lookAt(o.position.clone().add(new THREE.Vector3(0,22,0)));
+ const alt=Math.max(0,foot-(gy??foot));const hs2=Math.hypot(ship.v.x,ship.v.z);
+ $('thud').textContent=`Starship · ${(hs2/MPH).toFixed(0)} mph · altitude ${alt.toFixed(0)} m${ship.air?` · sink ${(Math.max(0,-ship.v.y)/MPH).toFixed(0)} mph`:' · landed'} · W/S thrust · A/D turn · Space up · Shift down · F to get out`}
+function stepShipIdle(dt){if(!ship.obj||P.ship||!ship.landing)return;const o=ship.obj;const gy=shipFloor(o.position);if(gy===null){ship.landing=false;shipColl(true);return}
+ ship.vy=(ship.vy||0)-1.62*dt;o.position.y+=ship.vy*dt;o.rotation.set(0,ship.yaw,0);if(o.position.y+ship.y0<=gy){o.position.y=gy-ship.y0;ship.vy=0;ship.landing=false;shipColl(true)}}
 
 // ---------- food packs you can carry and throw ----------
 let held=null;const packs=[];let packTex=null;
