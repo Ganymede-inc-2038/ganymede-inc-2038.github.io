@@ -584,7 +584,7 @@ function shipSideHit(o,dx,dz){const len=Math.hypot(dx,dz);if(len<1e-5)return nul
  for(let h=3;h<ship.top-1;h+=7)for(const a of [0,0.55,-0.55]){const d=dir.clone().applyAxisAngle(UP,a);const hit=cast(new THREE.Vector3(o.x,o.y+ship.y0+h,o.z),d,SHIP_R+len);if(hit&&(!best||hit.distance<best.distance))best=hit}
  return best}
 function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.ShiftRight||K.KeyC?1:0);
- if(!ship.air&&up<=0)fz=0;   // parked on the ground: no sliding around, lift off first
+ if(!ship.air&&up<=0)fz=0;   // on the ground: no thrust, it just slides to a stop; lift off first
  ship.yaw-=fx*dt*0.9;const fwd=new THREE.Vector3(-Math.sin(ship.yaw),0,-Math.cos(ship.yaw));
  ship.v.addScaledVector(fwd,fz*14*dt);ship.v.y+=up*10*dt;
  if(!fz&&!up)ship.v.multiplyScalar(Math.exp(-0.9*dt));else ship.v.multiplyScalar(Math.exp(-0.15*dt));
@@ -606,7 +606,6 @@ function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.Sh
  o.position.y=Math.min(o.position.y+dy,1500);
  const gy=shipFloor(o.position);const foot=o.position.y+ship.y0;
  if(gy!==null&&foot<=gy+0.02){o.position.y=gy-ship.y0;
-  if(ship.air)ship.v.set(0,0,0);   // touched down: park
   if(ship.v.y<0)ship.v.y=0;ship.air=false}
  else if(gy===null||foot>gy+0.6)ship.air=true;
  o.rotation.set(0,ship.yaw,0);if(ship.air){o.rotateX(-fz*0.07);o.rotateZ(fx*0.06)}
