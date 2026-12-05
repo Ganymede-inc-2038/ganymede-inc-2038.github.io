@@ -577,14 +577,12 @@ function leaveShip(){P.ship=false;$('shipBtns').style.display='none';K.Space=K.S
  if(!v){v=new THREE.Vector3(o.x+11,foot,o.z);const gy=floorAt(v,400,900,ground);v.y=gy??foot}P.pos.copy(v);P.vy=0;P.out=true;P.suited=true;setVisor();ship.landing=true;toast('Left the Starship')}
 // ship collision: rays out of the hull at several heights + floor/ceiling checks, so it can hit the tower and land on things
 const SHIP_R=5.2;
-function shipName(o){let n='';for(let q=o;q&&!n;q=q.parent)if(q.name&&!/^Object|^Mesh|^node/i.test(q.name))n=q.name;n=n.replace(/^Starship_Only.*?\)_/,'').replace(/\s*\(.*$/,'').trim().replace(/[_ ]x\d+$/,'').replace(/_/g,' ').trim();return n||'something'}
 function shipFloor(o){const foot=new THREE.Vector3(o.x,o.y+ship.y0,o.z);let gy=null;
  for(const [dx,dz] of [[0,0],[3,0],[-3,0],[0,3],[0,-3]]){const g=floorAt(foot.clone().add(new THREE.Vector3(dx,0,dz)),2.5,1500,colliders);if(g!==null&&(gy===null||g>gy))gy=g}
  if(gy===null)gy=floorAt(foot,400,900,ground);return gy}   // height of whatever is under the landing legs
 function shipSideHit(o,dx,dz){const len=Math.hypot(dx,dz);if(len<1e-5)return null;const dir=new THREE.Vector3(dx/len,0,dz/len);let best=null;
  for(let h=3;h<ship.top-1;h+=7)for(const a of [0,0.55,-0.55]){const d=dir.clone().applyAxisAngle(UP,a);const hit=cast(new THREE.Vector3(o.x,o.y+ship.y0+h,o.z),d,SHIP_R+len);if(hit&&(!best||hit.distance<best.distance))best=hit}
  return best}
-let shake=0;
 function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.ShiftRight||K.KeyC?1:0);
  if(!ship.air&&up<=0)fz=0;   // parked on the ground: no sliding around, lift off first
  ship.yaw-=fx*dt*0.9;const fwd=new THREE.Vector3(-Math.sin(ship.yaw),0,-Math.cos(ship.yaw));
@@ -599,19 +597,16 @@ function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.Sh
   let moved=false;if(sx&&!shipSideHit(o.position,sx,0)){o.position.x+=sx;moved=true}
   if(sz&&!shipSideHit(o.position,0,sz)){o.position.z+=sz;moved=true}
   if(!moved)break}
- if(hitObj){const sp=hs;const nrm=new THREE.Vector3(o.position.x-hitObj.point.x,0,o.position.z-hitObj.point.z).normalize();const into=-(ship.v.x*nrm.x+ship.v.z*nrm.z);
-  if(into>0){ship.v.x+=nrm.x*into*1.25;ship.v.z+=nrm.z*into*1.25}   // cancel the push into the wall, small bounce back
-  if(!ship.bonkT||performance.now()-ship.bonkT>1500)if(into>6){ship.bonkT=performance.now();shake=Math.min(1.5,into/40);toast(into>25?`CRASH! Hit the ${shipName(hitObj.object)} at ${(into/MPH).toFixed(0)} mph`:`Bonk, bumped the ${shipName(hitObj.object)}`)}}
+ if(hitObj){const nrm=new THREE.Vector3(o.position.x-hitObj.point.x,0,o.position.z-hitObj.point.z).normalize();const into=-(ship.v.x*nrm.x+ship.v.z*nrm.z);
+  if(into>0){ship.v.x+=nrm.x*into;ship.v.z+=nrm.z*into}}   // stop the push into the wall
  clampWorld(o.position);
  // up and down
  let dy=ship.v.y*dt;
- if(dy>0){const hit=cast(new THREE.Vector3(o.position.x,o.position.y+ship.top-1,o.position.z),UP,1+dy);if(hit){dy=Math.max(0,hit.distance-1.05);if(ship.v.y>6){shake=0.6;toast(`Bonk, hit the ${shipName(hit.object)} above`)}ship.v.y=0}}
+ if(dy>0){const hit=cast(new THREE.Vector3(o.position.x,o.position.y+ship.top-1,o.position.z),UP,1+dy);if(hit){dy=Math.max(0,hit.distance-1.05);ship.v.y=0}}
  o.position.y=Math.min(o.position.y+dy,1500);
  const gy=shipFloor(o.position);const foot=o.position.y+ship.y0;
  if(gy!==null&&foot<=gy+0.02){o.position.y=gy-ship.y0;
-  if(ship.air){const vs=-ship.v.y,sp=Math.hypot(ship.v.x,ship.v.z);
-   if(vs>14||sp>14){shake=Math.min(1.5,Math.max(vs,sp)/25);toast(`Hard landing! ${(Math.max(vs,sp)/MPH).toFixed(0)} mph`)}else toast(vs<4&&sp<4?'Touchdown. Perfect landing!':'Touchdown')
-   ship.v.set(0,0,0)}
+  if(ship.air)ship.v.set(0,0,0);   // touched down: park
   if(ship.v.y<0)ship.v.y=0;ship.air=false}
  else if(gy===null||foot>gy+0.6)ship.air=true;
  o.rotation.set(0,ship.yaw,0);if(ship.air){o.rotateX(-fz*0.07);o.rotateZ(fx*0.06)}
@@ -619,10 +614,8 @@ function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.Sh
   p.material.opacity+=((on?0.9*on:0)-p.material.opacity)*Math.min(1,dt*12);p.scale.setScalar(1.5+Math.random()*2.5*on)}
  ship.flame.visible=up>0;ship.flame.scale.set(1,0.8+Math.random()*0.4,1);
  const back=fwd.clone().multiplyScalar(-85);cam.position.copy(o.position).add(back).add(new THREE.Vector3(0,40,0));
- if(shake>0){cam.position.x+=(Math.random()-.5)*shake*3;cam.position.y+=(Math.random()-.5)*shake*3;shake=Math.max(0,shake-dt*2)}
  cam.lookAt(o.position.clone().add(new THREE.Vector3(0,22,0)));
- const alt=Math.max(0,foot-(gy??foot));const hs2=Math.hypot(ship.v.x,ship.v.z);
- $('thud').textContent=`Starship · ${(hs2/MPH).toFixed(0)} mph · altitude ${alt.toFixed(0)} m${ship.air?` · sink ${(Math.max(0,-ship.v.y)/MPH).toFixed(0)} mph`:' · landed'} · W/S thrust · A/D turn · Space up · Shift down · F to get out`}
+ const alt=Math.max(0,foot-(gy??foot));$('thud').textContent=`Starship · ${(Math.hypot(ship.v.x,ship.v.z)/MPH).toFixed(0)} mph · altitude ${alt.toFixed(0)} m · W/S thrust · A/D turn · Space up · Shift down · F to get out`}
 function stepShipIdle(dt){if(!ship.obj||P.ship||!ship.landing)return;const o=ship.obj;const gy=shipFloor(o.position);if(gy===null){ship.landing=false;shipColl(true);return}
  ship.vy=(ship.vy||0)-1.62*dt;o.position.y+=ship.vy*dt;o.rotation.set(0,ship.yaw,0);if(o.position.y+ship.y0<=gy){o.position.y=gy-ship.y0;ship.vy=0;ship.landing=false;shipColl(true)}}
 
