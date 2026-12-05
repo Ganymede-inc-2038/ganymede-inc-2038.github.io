@@ -584,7 +584,6 @@ function shipSideHit(o,dx,dz){const len=Math.hypot(dx,dz);if(len<1e-5)return nul
  for(let h=3;h<ship.top-1;h+=7)for(const a of [0,0.55,-0.55]){const d=dir.clone().applyAxisAngle(UP,a);const hit=cast(new THREE.Vector3(o.x,o.y+ship.y0+h,o.z),d,SHIP_R+len);if(hit&&(!best||hit.distance<best.distance))best=hit}
  return best}
 function stepShip(dt,fx,fz){const o=ship.obj,up=(K.Space?1:0)-(K.ShiftLeft||K.ShiftRight||K.KeyC?1:0);
- if(!ship.air&&up<=0)fz=0;   // on the ground: no thrust, it just slides to a stop; lift off first
  ship.yaw-=fx*dt*0.9;const fwd=new THREE.Vector3(-Math.sin(ship.yaw),0,-Math.cos(ship.yaw));
  ship.v.addScaledVector(fwd,fz*14*dt);ship.v.y+=up*10*dt;
  if(!fz&&!up)ship.v.multiplyScalar(Math.exp(-0.9*dt));else ship.v.multiplyScalar(Math.exp(-0.15*dt));
