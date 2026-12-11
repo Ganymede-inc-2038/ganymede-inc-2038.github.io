@@ -37,10 +37,12 @@ button:disabled{opacity:.4;cursor:default}
 #start .card>*:not(.logo){position:relative;z-index:1}
 #start .logo{position:absolute;z-index:0;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,96vw);height:auto;opacity:.3;pointer-events:none}
 #start h1 span{color:var(--amber)}
+#start .teamfig{margin:4px 0 14px;text-align:center}#start .teamfig figcaption{margin-top:6px;font:600 15px/1.2 "Economica",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--amber)}
+#start .team{display:block;width:auto;max-width:100%;height:auto;max-height:36vh;margin:0 auto;border-radius:0;border:1px solid rgba(226,98,42,.55);box-shadow:0 0 0 4px rgba(0,0,0,.35)}
 .bar{background:#2c1e27!important;border-radius:2px}
-#start p{color:var(--dim);margin:0 0 16px}
-#start ul{margin:0 0 20px;padding-left:18px;color:var(--dim)}
-#start li{margin:4px 0}#start b{color:var(--ink);font-weight:600}
+#start p{color:var(--dim);margin:0 0 12px;font-size:14px;line-height:1.4}
+#start ul{margin:0 0 16px;padding-left:18px;color:var(--dim);font-size:13.5px;line-height:1.4}
+#start li{margin:2px 0}#start b{color:var(--ink);font-weight:600}
 .bar{height:6px;border-radius:3px;background:#1e2428;overflow:hidden;margin:0 0 8px}
 .bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .2s}
 #prog{font-size:14px;color:var(--dim);margin:0 0 16px}
@@ -48,6 +50,7 @@ button:disabled{opacity:.4;cursor:default}
 <div id="start"><div class="card">
 <img class="logo" src="logo.svg" alt="Ganymede logo">
 <h1>Ganymede <span>Inc.</span> Lunar Habitat</h1>
+<figure class="teamfig"><img class="team" src="team.jpg" alt="Team Ganymede" width="760" height="572"><figcaption>Team Ganymede</figcaption></figure>
 <p>Our lunar habitat, made into a free roam map straight from the Blender model. Climb the ladders, live a day in the living quarters, do lab work and repairs, then leave the habitat and explore the lunar base.</p>
 <ul>
 <li><b>Laptop:</b> WASD to walk, mouse to look, Shift to run, Space to hop, F to use, M for the map.</li>
